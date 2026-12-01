@@ -31,3 +31,27 @@ describe("tasks", () => {
     expect(() => moveTask(db, t.id, "done")).toThrow(RuleViolation);
   });
 });
+
+// TASK-7: estimates in whole hours, 1..40
+describe("estimateHours is a whole number 1..40", () => {
+  it("accepts the boundary 1", () => {
+    expect(createTask(db, { title: "Low boundary", estimateHours: 1 }).estimateHours).toBe(1);
+  });
+
+  it("accepts the boundary 40", () => {
+    expect(createTask(db, { title: "High boundary", estimateHours: 40 }).estimateHours).toBe(40);
+  });
+
+  // The API passes raw JSON, so cast the rejected values to exercise the runtime guard.
+  it.each([0, 41, 1.5, "3", "abc"])("rejects %p", (value) => {
+    const attempt = () => createTask(db, { title: "Bad estimate", estimateHours: value as number });
+    expect(attempt).toThrow(RuleViolation);
+    expect(attempt).toThrow("estimateHours must be a whole number 1..40");
+    expect(listTasks(db)).toHaveLength(0);
+  });
+
+  it("creates a task with estimateHours null when the field is omitted", () => {
+    const t = createTask(db, { title: "No estimate" });
+    expect(t.estimateHours).toBeNull();
+  });
+});
